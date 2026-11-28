@@ -1,0 +1,14 @@
+# Dependencies
+node_modules/
+
+# Build & coverage artifacts
+dist/
+coverage/
+.vite/
+*.tsbuildinfo
+
+# Logs & local files
+npm-debug.log*
+*.local
+.DS_Store
+Thumbs.db
