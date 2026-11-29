@@ -23,6 +23,7 @@ import { IC_74LS85 } from './advanced/74LS85';
 import { IC_74LS86 } from './advanced/74LS86';
 import { IC_74LS90 } from './advanced/74LS90';
 import { IC_74LS93 } from './advanced/74LS93';
+import { IC_74LS95 } from './advanced/74LS95';
 import { IC_74LS132 } from './advanced/74LS132';
 import { IC_74LS138 } from './advanced/74LS138';
 import { IC_74LS139 } from './advanced/74LS139';
@@ -31,7 +32,6 @@ import { IC_74LS153 } from './advanced/74LS153';
 import { IC_74HC191, IC_74LS191 } from './advanced/74LS191';
 import { IC_74HC194, IC_74LS194 } from './advanced/74LS194';
 import { IC_74LS195 } from './advanced/74LS195';
-import { IC_74LS95 } from './advanced/74LS95';
 
 import type { ICDefinition } from './schema';
 
@@ -61,6 +61,7 @@ export const IC_LIST: readonly ICDefinition[] = [
   IC_74LS86,
   IC_74LS90,
   IC_74LS93,
+  IC_74LS95,
   IC_74HC191,
   IC_74HC194,
   IC_74LS132,
@@ -71,7 +72,6 @@ export const IC_LIST: readonly ICDefinition[] = [
   IC_74LS191,
   IC_74LS194,
   IC_74LS195,
-  IC_74LS95,
 ];
 
 export const IC_CATALOG: Readonly<Record<string, ICDefinition>> = Object.fromEntries(
@@ -86,4 +86,33 @@ export const IC_CATALOG: Readonly<Record<string, ICDefinition>> = Object.fromEnt
 
 export function getICDefinition(id: string): ICDefinition | undefined {
   return IC_CATALOG[id];
+}
+
+/** Strip TTL/CMOS family letters (e.g. "74LS95" -> "7495") for flexible catalog search. */
+function normalizeICNumber(value: string): string {
+  return value.toLowerCase().replace(/\s+/g, '').replace(/^74(?:ls|hc|hct|als|f|s)/, '74');
+}
+
+/** Returns true if an IC matches a user search string by ID, family-less 74xx number, alias, category, or description. */
+export function matchesICQuery(ic: ICDefinition, rawQuery: string): boolean {
+  const q = rawQuery.trim().toLowerCase();
+  if (!q) return true;
+  const compactQ = q.replace(/\s+/g, '');
+  const numericId = normalizeICNumber(ic.id);
+  const matchesAlias =
+    ic.aliases?.some(
+      (a) =>
+        a.toLowerCase().includes(q) ||
+        a.toLowerCase().includes(compactQ) ||
+        normalizeICNumber(a).includes(compactQ),
+    ) ?? false;
+
+  return (
+    ic.id.toLowerCase().includes(q) ||
+    ic.id.toLowerCase().includes(compactQ) ||
+    numericId.includes(compactQ) ||
+    ic.description.toLowerCase().includes(q) ||
+    ic.category.toLowerCase().includes(q) ||
+    matchesAlias
+  );
 }

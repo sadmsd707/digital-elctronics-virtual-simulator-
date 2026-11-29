@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { SimulationEngine } from '../../engine/simulator';
 import { generateTruthTables } from '../../engine/truthTable';
-import { IC_LIST, getICDefinition } from '../../ics';
+import { IC_LIST, getICDefinition, matchesICQuery } from '../../ics';
 import type { LogicLevel, PinLevelMap } from '../../ics/schema';
 import { createDefaultCircuit } from '../../store/circuitStore';
 
@@ -182,5 +182,17 @@ describe('All 13 Basic ICs (Datasheet Pinouts & Truth Tables)', () => {
     expect(generateTruthTables(getICDefinition('74LS02')!)[0]?.rows).toHaveLength(4);
     expect(generateTruthTables(getICDefinition('74LS10')!)[0]?.rows).toHaveLength(8);
     expect(generateTruthTables(getICDefinition('74LS20')!)[0]?.rows).toHaveLength(16);
+  });
+
+  it('matches family-less 74xx searches (e.g. "7495" -> 74LS95) and resolves aliases', () => {
+    const ic95 = getICDefinition('7495');
+    const ic195 = getICDefinition('74LS195')!;
+    expect(ic95?.id).toBe('74LS95');
+    expect(matchesICQuery(ic95!, '7495')).toBe(true);
+    expect(matchesICQuery(ic95!, '74LS 95')).toBe(true);
+    expect(matchesICQuery(ic195, '7495')).toBe(false);
+    expect(matchesICQuery(getICDefinition('74LS90')!, '7490')).toBe(true);
+    expect(matchesICQuery(getICDefinition('74LS93')!, '7493')).toBe(true);
+    expect(matchesICQuery(ic95!, '74hc')).toBe(false);
   });
 });

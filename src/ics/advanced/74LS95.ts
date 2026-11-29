@@ -18,6 +18,7 @@ export const IC_74LS95: ICDefinition<Shift95State> = {
   family: 'LS',
   description: '4-Bit Parallel-Access Shift Register',
   category: 'Shift registers',
+  aliases: ['7495'],
   premium: true,
   package: 'DIP14',
   vccPin: 14,

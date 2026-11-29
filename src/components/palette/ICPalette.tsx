@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { PanelLeftClose, PanelLeftOpen, Search, Star } from 'lucide-react';
-import { IC_LIST } from '../../ics';
+import { IC_LIST, matchesICQuery } from '../../ics';
 import type { ICCategory } from '../../ics/schema';
 import { useUIStore } from '../../store/uiStore';
 import { ICCard } from './ICCard';
@@ -42,21 +42,14 @@ export const ICPalette: React.FC = () => {
   };
 
   const filteredICs = useMemo(() => {
-    const q = search.trim().toLowerCase();
+    const q = search.trim();
     return IC_LIST.filter((ic) => {
       if (!q) {
         if (tier === 'basic' && ic.premium) return false;
         if (tier === 'advanced' && !ic.premium) return false;
       }
       if (category !== 'All' && ic.category !== category) return false;
-      if (!q) return true;
-      const matchesAlias = ic.aliases?.some((a) => a.toLowerCase().includes(q)) ?? false;
-      return (
-        ic.id.toLowerCase().includes(q) ||
-        ic.description.toLowerCase().includes(q) ||
-        ic.category.toLowerCase().includes(q) ||
-        matchesAlias
-      );
+      return matchesICQuery(ic, q);
     });
   }, [category, search, tier]);
 
