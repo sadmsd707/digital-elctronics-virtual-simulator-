@@ -30,6 +30,7 @@ import { IC_74LS151 } from './advanced/74LS151';
 import { IC_74LS153 } from './advanced/74LS153';
 import { IC_74HC191, IC_74LS191 } from './advanced/74LS191';
 import { IC_74HC194, IC_74LS194 } from './advanced/74LS194';
+import { IC_74LS195 } from './advanced/74LS195';
 
 import type { ICDefinition } from './schema';
 
@@ -68,6 +69,7 @@ export const IC_LIST: readonly ICDefinition[] = [
   IC_74LS153,
   IC_74LS191,
   IC_74LS194,
+  IC_74LS195,
 ];
 
 export const IC_CATALOG: Readonly<Record<string, ICDefinition>> = Object.fromEntries(

@@ -231,4 +231,105 @@ describe('Counters & Shift Registers (74LS90, 74LS93, 74LS191/HC191, 74LS194/HC1
       ]);
     }
   });
+
+  it('verifies 74LS195 4-bit parallel-access shift register (parallel load, J/K# shift, QD#, CLR#)', () => {
+    const ic = getICDefinition('74LS195')!;
+    expect(ic.package).toBe('DIP16');
+    expect(ic.vccPin).toBe(16);
+    expect(ic.gndPin).toBe(8);
+
+    let state = ic.createInitialState!();
+    let prev: PinLevelMap = {
+      1: '1', // CLR#
+      2: '0', // J
+      3: '1', // K#
+      4: '1', // A
+      5: '0', // B
+      6: '1', // C
+      7: '1', // D
+      9: '0', // SH/LD# = 0 (Parallel load)
+      10: '0', // CLK
+    };
+
+    // Parallel load [1, 0, 1, 1] -> QA=1, QB=0, QC=1, QD=1, QD#=0
+    let curr: PinLevelMap = { ...prev, 10: '1' };
+    let res = ic.evaluate(curr, state, prev);
+    expect([res.outputs[15], res.outputs[14], res.outputs[13], res.outputs[12], res.outputs[11]]).toEqual([
+      '1',
+      '0',
+      '1',
+      '1',
+      '0',
+    ]);
+    state = res.nextState;
+    prev = { ...curr, 10: '0' };
+    res = ic.evaluate(prev, state, curr);
+    state = res.nextState;
+
+    // Shift Right (SH/LD#=1) with J=0, K#=0 (reset QA=0) -> [0, 1, 0, 1], QD#=0
+    curr = { ...prev, 9: '1', 2: '0', 3: '0', 10: '1' };
+    res = ic.evaluate(curr, state, prev);
+    expect([res.outputs[15], res.outputs[14], res.outputs[13], res.outputs[12], res.outputs[11]]).toEqual([
+      '0',
+      '1',
+      '0',
+      '1',
+      '0',
+    ]);
+    state = res.nextState;
+    prev = { ...curr, 10: '0' };
+    res = ic.evaluate(prev, state, curr);
+    state = res.nextState;
+
+    // Shift Right with J=1, K#=0 (toggle QA: 0->1) -> [1, 0, 1, 0], QD#=1
+    curr = { ...prev, 9: '1', 2: '1', 3: '0', 10: '1' };
+    res = ic.evaluate(curr, state, prev);
+    expect([res.outputs[15], res.outputs[14], res.outputs[13], res.outputs[12], res.outputs[11]]).toEqual([
+      '1',
+      '0',
+      '1',
+      '0',
+      '1',
+    ]);
+    state = res.nextState;
+    prev = { ...curr, 10: '0' };
+    res = ic.evaluate(prev, state, curr);
+    state = res.nextState;
+
+    // Shift Right with J=0, K#=1 (hold QA=1) -> [1, 1, 0, 1]
+    curr = { ...prev, 9: '1', 2: '0', 3: '1', 10: '1' };
+    res = ic.evaluate(curr, state, prev);
+    expect([res.outputs[15], res.outputs[14], res.outputs[13], res.outputs[12]]).toEqual([
+      '1',
+      '1',
+      '0',
+      '1',
+    ]);
+    state = res.nextState;
+    prev = { ...curr, 10: '0' };
+    res = ic.evaluate(prev, state, curr);
+    state = res.nextState;
+
+    // Shift Right with J=1, K#=1 (set QA=1) -> [1, 1, 1, 0]
+    curr = { ...prev, 9: '1', 2: '1', 3: '1', 10: '1' };
+    res = ic.evaluate(curr, state, prev);
+    expect([res.outputs[15], res.outputs[14], res.outputs[13], res.outputs[12]]).toEqual([
+      '1',
+      '1',
+      '1',
+      '0',
+    ]);
+    state = res.nextState;
+
+    // Async CLR#=0 clears all outputs, QD#=1
+    curr = { ...curr, 1: '0' };
+    res = ic.evaluate(curr, state, prev);
+    expect([res.outputs[15], res.outputs[14], res.outputs[13], res.outputs[12], res.outputs[11]]).toEqual([
+      '0',
+      '0',
+      '0',
+      '0',
+      '1',
+    ]);
+  });
 });
