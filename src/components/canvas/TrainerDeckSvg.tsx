@@ -129,58 +129,73 @@ export const TrainerDeckSvg: React.FC<TrainerDeckSvgProps> = ({ socketRows }) =>
 
   return (
     <g aria-label="Trainer Kit Peripherals">
-      {/* TOP BAR: 10 Red Output LEDs + 2 Single-Digit 7-Segment Displays */}
+      {/* TOP BAR: Configurable Output LEDs (default 10) + 2 Single-Digit 7-Segment Displays */}
       <rect
         x={68}
         y={34}
         width={CANVAS_WIDTH - 136}
-        height={112}
+        height={leds.length > 10 ? 122 : 112}
         rx={10}
         className="fill-slate-50/85 stroke-slate-200 dark:fill-slate-800/70 dark:stroke-slate-700"
         strokeWidth={1.2}
       />
       <text
         x={84}
-        y={50}
+        y={leds.length > 10 ? 46 : 50}
         fontSize={9.5}
         fontWeight={700}
         className="fill-slate-500 dark:fill-slate-400 select-none tracking-wider"
       >
-        OUTPUT LEDs (10)
+        OUTPUT LEDs ({leds.length})
       </text>
 
       {leds.map((led) => {
-        const sock = getLedSocketPosition(led.id);
+        const compact = leds.length > 10;
+        const sock = getLedSocketPosition(led.id, leds.length);
         const level = ledLevels[led.id] ?? 'Z';
         const lit = powerOn && level === '1';
         const fill = getLedFill(level, powerOn);
+        const ledR = compact ? 7.5 : 10;
+        const ledCy = compact ? sock.y - 19 : 86;
+        const labelY = compact ? sock.y - 31 : 64;
+        const levelY = compact ? sock.y - 16 : 90;
+        const levelX = sock.x + (compact ? 11.5 : 15);
+        const sockR = compact ? 5 : 5.8;
 
         return (
           <g key={led.id}>
             <text
               x={sock.x}
-              y={64}
+              y={labelY}
               textAnchor="middle"
-              fontSize={9}
+              fontSize={compact ? 8 : 9}
               fontWeight={700}
               className="fill-slate-700 dark:fill-slate-300 select-none font-mono"
             >
               L{led.id}
             </text>
-            {lit && <circle cx={sock.x} cy={86} r={15} fill="#ef4444" opacity={0.32} />}
+            {lit && <circle cx={sock.x} cy={ledCy} r={compact ? 11 : 15} fill="#ef4444" opacity={0.32} />}
             <circle
               cx={sock.x}
-              cy={86}
-              r={10}
+              cy={ledCy}
+              r={ledR}
               fill={fill}
               stroke={lit ? '#b91c1c' : '#334155'}
               strokeWidth={1.5}
             />
-            {lit && <circle cx={sock.x - 2.8} cy={82.5} r={2.4} fill="#fecaca" opacity={0.85} />}
+            {lit && (
+              <circle
+                cx={sock.x - (compact ? 2 : 2.8)}
+                cy={ledCy - (compact ? 2.2 : 3.5)}
+                r={compact ? 1.8 : 2.4}
+                fill="#fecaca"
+                opacity={0.85}
+              />
+            )}
             <text
-              x={sock.x + 15}
-              y={90}
-              fontSize={8.5}
+              x={levelX}
+              y={levelY}
+              fontSize={compact ? 8 : 8.5}
               fontWeight={700}
               fill={
                 !powerOn
@@ -199,13 +214,13 @@ export const TrainerDeckSvg: React.FC<TrainerDeckSvgProps> = ({ socketRows }) =>
             </text>
             <line
               x1={sock.x}
-              y1={96}
+              y1={ledCy + ledR}
               x2={sock.x}
-              y2={sock.y - 6}
+              y2={sock.y - sockR}
               className="stroke-slate-400 dark:stroke-slate-500"
               strokeWidth={1.4}
             />
-            <circle cx={sock.x} cy={sock.y} r={5.8} fill="#fbbf24" stroke="#78350f" strokeWidth={1.2} />
+            <circle cx={sock.x} cy={sock.y} r={sockR} fill="#fbbf24" stroke="#78350f" strokeWidth={1.2} />
             <circle cx={sock.x} cy={sock.y} r={2} fill="#0f172a" />
           </g>
         );
@@ -423,12 +438,12 @@ export const TrainerDeckSvg: React.FC<TrainerDeckSvgProps> = ({ socketRows }) =>
         );
       })}
 
-      {/* BOTTOM BAR: 10 Toggle Switches + 2 Push Buttons + Clock + Analog V_IN + Power */}
+      {/* BOTTOM BAR: Configurable Toggle Switches + 2 Push Buttons + Clock + Analog V_IN + Power */}
       <rect
         x={68}
         y={bottomDeckTop}
         width={CANVAS_WIDTH - 136}
-        height={166}
+        height={switches.length > 10 ? 294 : 166}
         rx={10}
         className="fill-slate-50/85 stroke-slate-200 dark:fill-slate-800/70 dark:stroke-slate-700"
         strokeWidth={1.2}
@@ -440,7 +455,7 @@ export const TrainerDeckSvg: React.FC<TrainerDeckSvgProps> = ({ socketRows }) =>
         fontWeight={700}
         className="fill-slate-500 dark:fill-slate-400 select-none tracking-wider"
       >
-        LOGIC INPUT SWITCHES (10), BUTTONS, CLOCK & ANALOG
+        LOGIC INPUT SWITCHES ({switches.length}), BUTTONS, CLOCK & ANALOG
       </text>
 
       {switches.map((sw) => {

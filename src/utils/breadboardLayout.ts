@@ -76,8 +76,9 @@ export function getEffectiveSocketRows(circuit: CircuitSpec, requestedRows: numb
   return Math.min(UNIVERSAL_SOCKET_ROWS, maxRow);
 }
 
-export function getCanvasHeight(socketRows: number): number {
-  return BASE_CANVAS_HEIGHT + Math.max(0, socketRows - 1) * SOCKET_ROW_PITCH;
+export function getCanvasHeight(socketRows: number, switchCount = 10): number {
+  const extraInputRowHeight = switchCount > 10 ? 128 : 0;
+  return BASE_CANVAS_HEIGHT + Math.max(0, socketRows - 1) * SOCKET_ROW_PITCH + extraInputRowHeight;
 }
 
 export function getSocketSectionBottom(socketRows: number): number {
@@ -147,9 +148,11 @@ export function getPowerSocketPosition(
 
 export function getSwitchSocketPosition(index: number, socketRows = 1): Point2D {
   const deckTop = getSocketSectionBottom(socketRows) + POWER_BUS_Y_OFFSET + 114;
+  const row = Math.floor(index / 10);
+  const col = index % 10;
   return {
-    x: 102 + index * 73,
-    y: deckTop + 34,
+    x: 102 + col * 73,
+    y: deckTop + 34 + row * 128,
   };
 }
 
@@ -177,10 +180,18 @@ export function getAnalogSocketPosition(socketRows = 1): Point2D {
   };
 }
 
-export function getLedSocketPosition(index: number): Point2D {
+export function getLedSocketPosition(index: number, ledCount = 10): Point2D {
+  if (ledCount <= 10) {
+    return {
+      x: 102 + index * 70,
+      y: 120,
+    };
+  }
+  const row = Math.floor(index / 10);
+  const col = index % 10;
   return {
-    x: 102 + index * 70,
-    y: 120,
+    x: 102 + col * 70,
+    y: row === 0 ? 91 : 141,
   };
 }
 
@@ -342,7 +353,7 @@ export function getTerminalPosition(
   }
   if (terminalId.startsWith('led:')) {
     const idx = Number(terminalId.split(':')[1]);
-    return Number.isInteger(idx) ? getLedSocketPosition(idx) : null;
+    return Number.isInteger(idx) ? getLedSocketPosition(idx, circuit.leds.length) : null;
   }
   if (terminalId.startsWith('seg:')) {
     const parts = terminalId.split(':');
@@ -560,7 +571,7 @@ export function hitTestTerminal(
 
   // 5. Top Red LED & 7-Segment Display input sockets
   for (const led of circuit.leds) {
-    const pos = getLedSocketPosition(led.id);
+    const pos = getLedSocketPosition(led.id, circuit.leds.length);
     if ((x - pos.x) ** 2 + (y - pos.y) ** 2 <= r2) {
       return { terminalId: `led:${led.id}`, pos, label: `${led.label} Input` };
     }

@@ -73,7 +73,7 @@ export const TrainerCanvas: React.FC = () => {
   const clearSelection = useUIStore((s) => s.clearSelection);
 
   const socketRows = getEffectiveSocketRows(circuit, requestedRows);
-  const canvasHeight = getCanvasHeight(socketRows);
+  const canvasHeight = getCanvasHeight(socketRows, circuit.switches.length);
 
   const [wireCandidate, setWireCandidate] = useState<WireStartCandidate | null>(null);
   const [wireDragActive, setWireDragActive] = useState(false);
@@ -98,7 +98,10 @@ export const TrainerCanvas: React.FC = () => {
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
-      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) {
+      if (
+        target &&
+        (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT')
+      ) {
         return;
       }
       if (e.key === 'Escape') {

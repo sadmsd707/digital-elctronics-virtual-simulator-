@@ -4,10 +4,12 @@ import type {
   FloatingNetMode,
   ICPlacement,
   ICRotation,
+  LedConfig,
   PlacedIC,
   ResistorSpec,
   SevenSegMode,
   SimulationMode,
+  SwitchState,
   TerminalId,
   WireColor,
   WireSpec,
@@ -15,7 +17,55 @@ import type {
 import { getICDefinition } from '../ics';
 import { findNextAvailableSocket } from '../utils/breadboardLayout';
 
-export function createDefaultCircuit(): CircuitSpec {
+export const MIN_IO_PINS = 1;
+export const MAX_IO_PINS = 20;
+export const DEFAULT_IO_PINS = 10;
+
+export function clampIoPinCount(count: number): number {
+  if (!Number.isFinite(count)) return DEFAULT_IO_PINS;
+  return Math.max(MIN_IO_PINS, Math.min(MAX_IO_PINS, Math.round(count)));
+}
+
+function buildSwitches(count: number, existing: readonly SwitchState[] = []): SwitchState[] {
+  const clamped = clampIoPinCount(count);
+  return Array.from({ length: clamped }, (_, id) => {
+    const prev = existing[id];
+    return prev ? { ...prev, id } : { id, label: `SW${id}`, high: false };
+  });
+}
+
+function buildLeds(count: number, existing: readonly LedConfig[] = []): LedConfig[] {
+  const clamped = clampIoPinCount(count);
+  return Array.from({ length: clamped }, (_, id) => {
+    const prev = existing[id];
+    return prev ? { ...prev, id } : { id, label: `LED${id}`, color: 'red' };
+  });
+}
+
+function parseTerminalIndex(terminalId: string, prefix: string): number | null {
+  if (!terminalId.startsWith(prefix)) return null;
+  const idx = Number(terminalId.slice(prefix.length));
+  return Number.isInteger(idx) ? idx : null;
+}
+
+function pruneOutOfRangeConnections<T extends { from: string; to: string }>(
+  items: readonly T[],
+  prefix: string,
+  maxCount: number,
+): T[] {
+  return items.filter((item) => {
+    const fromIdx = parseTerminalIndex(item.from, prefix);
+    const toIdx = parseTerminalIndex(item.to, prefix);
+    if (fromIdx !== null && fromIdx >= maxCount) return false;
+    if (toIdx !== null && toIdx >= maxCount) return false;
+    return true;
+  });
+}
+
+export function createDefaultCircuit(
+  inputCount = DEFAULT_IO_PINS,
+  outputCount = DEFAULT_IO_PINS,
+): CircuitSpec {
   return {
     powerOn: true,
     floatingNetMode: 'X',
@@ -23,22 +73,14 @@ export function createDefaultCircuit(): CircuitSpec {
     ics: [],
     wires: [],
     resistors: [],
-    switches: Array.from({ length: 10 }, (_, id) => ({
-      id,
-      label: `SW${id}`,
-      high: false,
-    })),
+    switches: buildSwitches(inputCount),
     buttons: Array.from({ length: 2 }, (_, id) => ({
       id,
       label: `BTN${id}`,
       pressed: false,
     })),
     analogSources: [{ id: 0, label: 'V_IN', voltage: 0 }],
-    leds: Array.from({ length: 10 }, (_, id) => ({
-      id,
-      label: `LED${id}`,
-      color: 'red',
-    })),
+    leds: buildLeds(outputCount),
     sevenSegments: Array.from({ length: 2 }, (_, id) => ({
       id,
       label: `DISP${id}`,
@@ -63,6 +105,8 @@ export interface CircuitStoreState {
   togglePower: () => void;
   setFloatingNetMode: (mode: FloatingNetMode) => void;
   setSimulationMode: (mode: SimulationMode) => void;
+  setInputCount: (count: number) => void;
+  setOutputCount: (count: number) => void;
   toggleSwitch: (switchId: number) => void;
   setButtonPressed: (buttonId: number, pressed: boolean) => void;
   setAnalogVoltage: (sourceId: number, voltage: number) => void;
@@ -103,6 +147,32 @@ export const useCircuitStore = create<CircuitStoreState>((set, get) => ({
     set((state) => ({
       circuit: { ...state.circuit, simulationMode: mode },
     })),
+
+  setInputCount: (count) =>
+    set((state) => {
+      const nextCount = clampIoPinCount(count);
+      return {
+        circuit: {
+          ...state.circuit,
+          switches: buildSwitches(nextCount, state.circuit.switches),
+          wires: pruneOutOfRangeConnections(state.circuit.wires, 'sw:', nextCount),
+          resistors: pruneOutOfRangeConnections(state.circuit.resistors, 'sw:', nextCount),
+        },
+      };
+    }),
+
+  setOutputCount: (count) =>
+    set((state) => {
+      const nextCount = clampIoPinCount(count);
+      return {
+        circuit: {
+          ...state.circuit,
+          leds: buildLeds(nextCount, state.circuit.leds),
+          wires: pruneOutOfRangeConnections(state.circuit.wires, 'led:', nextCount),
+          resistors: pruneOutOfRangeConnections(state.circuit.resistors, 'led:', nextCount),
+        },
+      };
+    }),
 
   toggleSwitch: (switchId) =>
     set((state) => ({
@@ -323,7 +393,7 @@ export const useCircuitStore = create<CircuitStoreState>((set, get) => ({
   clearCircuit: () =>
     set((state) => ({
       circuit: {
-        ...createDefaultCircuit(),
+        ...createDefaultCircuit(state.circuit.switches.length, state.circuit.leds.length),
         powerOn: state.circuit.powerOn,
         floatingNetMode: state.circuit.floatingNetMode,
         simulationMode: state.circuit.simulationMode,

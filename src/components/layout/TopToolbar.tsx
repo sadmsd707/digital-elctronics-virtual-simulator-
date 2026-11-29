@@ -27,7 +27,11 @@ import {
   ZoomOut,
 } from 'lucide-react';
 import { EXAMPLE_CIRCUITS } from '../../examples';
-import { useCircuitStore } from '../../store/circuitStore';
+import {
+  MAX_IO_PINS,
+  MIN_IO_PINS,
+  useCircuitStore,
+} from '../../store/circuitStore';
 import { useSimulationStore } from '../../store/simulationStore';
 import { useUIStore } from '../../store/uiStore';
 import {
@@ -37,6 +41,11 @@ import {
   serializeCircuitToJson,
 } from '../../utils/serialization';
 import { WIRE_COLORS, WIRE_COLOR_HEX } from '../canvas/wireColors';
+
+const IO_PIN_COUNTS = Array.from(
+  { length: MAX_IO_PINS - MIN_IO_PINS + 1 },
+  (_, i) => MIN_IO_PINS + i,
+);
 
 export const TopToolbar: React.FC = () => {
   const [showDiagnostics, setShowDiagnostics] = useState(false);
@@ -48,6 +57,8 @@ export const TopToolbar: React.FC = () => {
   const setCircuit = useCircuitStore((s) => s.setCircuit);
   const togglePower = useCircuitStore((s) => s.togglePower);
   const setFloatingNetMode = useCircuitStore((s) => s.setFloatingNetMode);
+  const setInputCount = useCircuitStore((s) => s.setInputCount);
+  const setOutputCount = useCircuitStore((s) => s.setOutputCount);
   const toggleClockRunning = useCircuitStore((s) => s.toggleClockRunning);
   const setClockFrequency = useCircuitStore((s) => s.setClockFrequency);
   const pulseClock = useCircuitStore((s) => s.pulseClock);
@@ -388,6 +399,45 @@ export const TopToolbar: React.FC = () => {
         >
           Sockets: {socketRows * 4}
         </button>
+
+        {/* Input & Output Pins Count */}
+        <label
+          className="inline-flex items-center gap-1 rounded-md border border-slate-200 px-2 py-1 text-xs font-medium text-slate-700 dark:border-slate-700 dark:text-slate-300"
+          title="Number of logic input switch pins (1-20)"
+        >
+          <span>Inputs:</span>
+          <select
+            value={circuit.switches.length}
+            onChange={(e) => setInputCount(Number(e.target.value))}
+            aria-label="Input pins number"
+            className="cursor-pointer bg-transparent font-mono text-xs font-semibold text-slate-900 focus:outline-none dark:bg-slate-900 dark:text-slate-100"
+          >
+            {IO_PIN_COUNTS.map((n) => (
+              <option key={n} value={n}>
+                {n}
+              </option>
+            ))}
+          </select>
+        </label>
+
+        <label
+          className="inline-flex items-center gap-1 rounded-md border border-slate-200 px-2 py-1 text-xs font-medium text-slate-700 dark:border-slate-700 dark:text-slate-300"
+          title="Number of logic output LED pins (1-20)"
+        >
+          <span>Outputs:</span>
+          <select
+            value={circuit.leds.length}
+            onChange={(e) => setOutputCount(Number(e.target.value))}
+            aria-label="Output pins number"
+            className="cursor-pointer bg-transparent font-mono text-xs font-semibold text-slate-900 focus:outline-none dark:bg-slate-900 dark:text-slate-100"
+          >
+            {IO_PIN_COUNTS.map((n) => (
+              <option key={n} value={n}>
+                {n}
+              </option>
+            ))}
+          </select>
+        </label>
 
         {/* Analyzer Drawer Toggle */}
         <button

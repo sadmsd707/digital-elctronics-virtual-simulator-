@@ -73,7 +73,7 @@ export interface ResistorSpec {
 }
 
 export interface SwitchState {
-  id: number; // 0..9
+  id: number; // 0-based index
   label: string;
   high: boolean;
 }
@@ -91,7 +91,7 @@ export interface AnalogSourceState {
 }
 
 export interface LedConfig {
-  id: number; // 0..9
+  id: number; // 0-based index
   label: string;
   color: 'red' | 'green';
 }

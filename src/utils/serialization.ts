@@ -1,5 +1,5 @@
 import type { CircuitSpec } from '../engine/types';
-import { createDefaultCircuit } from '../store/circuitStore';
+import { MAX_IO_PINS, createDefaultCircuit } from '../store/circuitStore';
 
 export interface SerializedCircuitPayload {
   version: 1;
@@ -28,12 +28,22 @@ export function deserializeCircuitFromJson(jsonText: string): CircuitSpec {
     throw new Error('Invalid circuit file: missing "ics" or "wires" array.');
   }
 
-  const switches = Array.isArray(candidate.switches)
-    ? base.switches.map((defSw, i) => candidate.switches?.[i] ?? defSw)
-    : base.switches;
-  const leds = Array.isArray(candidate.leds)
-    ? base.leds.map((defLed, i) => candidate.leds?.[i] ?? defLed)
-    : base.leds;
+  const switches =
+    Array.isArray(candidate.switches) && candidate.switches.length > 0
+      ? candidate.switches.slice(0, MAX_IO_PINS).map((sw, i) => ({
+          id: i,
+          label: typeof sw?.label === 'string' ? sw.label : `SW${i}`,
+          high: Boolean(sw?.high),
+        }))
+      : base.switches;
+  const leds =
+    Array.isArray(candidate.leds) && candidate.leds.length > 0
+      ? candidate.leds.slice(0, MAX_IO_PINS).map((led, i) => ({
+          id: i,
+          label: typeof led?.label === 'string' ? led.label : `LED${i}`,
+          color: led?.color === 'green' ? ('green' as const) : ('red' as const),
+        }))
+      : base.leds;
 
   return {
     ...base,
