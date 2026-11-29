@@ -6,11 +6,11 @@ import type { LogicLevel, PinLevelMap } from '../../ics/schema';
 import { createDefaultCircuit } from '../../store/circuitStore';
 
 describe('All 13 Basic ICs (Datasheet Pinouts & Truth Tables)', () => {
-  it('registers all 13 Basic and 19 Advanced ICs (32 total) with exact package pin counts', () => {
+  it('registers all 13 Basic and 20 Advanced ICs (33 total) with exact package pin counts', () => {
     const basic = IC_LIST.filter((ic) => !ic.premium);
     const advanced = IC_LIST.filter((ic) => ic.premium);
     expect(basic).toHaveLength(13);
-    expect(advanced).toHaveLength(19);
+    expect(advanced).toHaveLength(20);
 
     for (const ic of IC_LIST) {
       const expectedCount = ic.package === 'DIP14' ? 14 : 16;

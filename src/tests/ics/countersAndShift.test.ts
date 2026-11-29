@@ -332,4 +332,99 @@ describe('Counters & Shift Registers (74LS90, 74LS93, 74LS191/HC191, 74LS194/HC1
       '1',
     ]);
   });
+
+  it('verifies 74LS95 4-bit shift register (DIP14, negative-edge parallel load & shift right)', () => {
+    const ic = getICDefinition('74LS95')!;
+    expect(ic.package).toBe('DIP14');
+    expect(ic.vccPin).toBe(14);
+    expect(ic.gndPin).toBe(7);
+
+    let state = ic.createInitialState!();
+    let prev: PinLevelMap = {
+      1: '0', // SER
+      2: '1', // A
+      3: '0', // B
+      4: '1', // C
+      5: '1', // D
+      6: '1', // MODE = 1 (Parallel Load via CLK2)
+      8: '0', // CLK2
+      9: '1', // CLK1
+    };
+
+    // Rising edge on CLK2 (0 -> 1) must hold (negative-edge triggered)
+    let curr: PinLevelMap = { ...prev, 8: '1' };
+    let res = ic.evaluate(curr, state, prev);
+    expect([res.outputs[13], res.outputs[12], res.outputs[11], res.outputs[10]]).toEqual([
+      '0',
+      '0',
+      '0',
+      '0',
+    ]);
+    state = res.nextState;
+    prev = curr;
+
+    // Falling edge on CLK2 (1 -> 0) with MODE=1 loads A..D -> QA..QD = [1, 0, 1, 1]
+    curr = { ...prev, 8: '0' };
+    res = ic.evaluate(curr, state, prev);
+    expect([res.outputs[13], res.outputs[12], res.outputs[11], res.outputs[10]]).toEqual([
+      '1',
+      '0',
+      '1',
+      '1',
+    ]);
+    state = res.nextState;
+    prev = curr;
+
+    // Falling edge on CLK1 while MODE=1 must be ignored
+    curr = { ...prev, 9: '0' };
+    res = ic.evaluate(curr, state, prev);
+    expect([res.outputs[13], res.outputs[12], res.outputs[11], res.outputs[10]]).toEqual([
+      '1',
+      '0',
+      '1',
+      '1',
+    ]);
+    state = res.nextState;
+
+    // Restore both clocks HIGH and switch to MODE=0 (Shift Right via CLK1)
+    prev = { ...curr, 8: '1', 9: '1', 6: '0' };
+    res = ic.evaluate(prev, state, curr);
+    state = res.nextState;
+
+    // Falling edge on CLK2 while MODE=0 must be ignored
+    curr = { ...prev, 8: '0' };
+    res = ic.evaluate(curr, state, prev);
+    expect([res.outputs[13], res.outputs[12], res.outputs[11], res.outputs[10]]).toEqual([
+      '1',
+      '0',
+      '1',
+      '1',
+    ]);
+    state = res.nextState;
+    prev = { ...curr, 8: '1' };
+
+    // Falling edge on CLK1 (1 -> 0) with SER=0 shifts right -> [0, 1, 0, 1]
+    curr = { ...prev, 1: '0', 9: '0' };
+    res = ic.evaluate(curr, state, prev);
+    expect([res.outputs[13], res.outputs[12], res.outputs[11], res.outputs[10]]).toEqual([
+      '0',
+      '1',
+      '0',
+      '1',
+    ]);
+    state = res.nextState;
+    prev = { ...curr, 9: '1' };
+    res = ic.evaluate(prev, state, curr);
+    state = res.nextState;
+
+    // Falling edge on CLK1 (1 -> 0) with SER=1 shifts right -> [1, 0, 1, 0]
+    curr = { ...prev, 1: '1', 9: '0' };
+    res = ic.evaluate(curr, state, prev);
+    expect([res.outputs[13], res.outputs[12], res.outputs[11], res.outputs[10]]).toEqual([
+      '1',
+      '0',
+      '1',
+      '0',
+    ]);
+  });
 });
