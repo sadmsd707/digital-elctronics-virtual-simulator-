@@ -4,6 +4,7 @@ import {
   UNIVERSAL_SOCKET_PIN_COUNT,
   parseUniversalSocketTerminalId,
 } from '../../engine/sockets';
+import { getICDefinition } from '../../ics';
 import { useCircuitStore } from '../../store/circuitStore';
 import { useUIStore } from '../../store/uiStore';
 import {
@@ -17,15 +18,14 @@ interface UniversalSocketsSvgProps {
   socketRows: number;
 }
 
-const StaticUniversalSockets = memo(function StaticUniversalSockets({
+const StaticSocketShells = memo(function StaticSocketShells({
   socketRows,
 }: UniversalSocketsSvgProps) {
   const socketCount = socketRows * UNIVERSAL_SOCKET_COLS;
   const socketIndices = Array.from({ length: socketCount }, (_, i) => i);
-  const pinNums = Array.from({ length: UNIVERSAL_SOCKET_PIN_COUNT }, (_, i) => i + 1);
 
   return (
-    <g aria-label="Universal IC Sockets">
+    <g aria-label="Universal IC Socket Housings">
       {socketIndices.map((socketIdx) => {
         const c = getSocketCenter(socketIdx);
         const left = c.x - SOCKET_WIDTH / 2;
@@ -78,38 +78,6 @@ const StaticUniversalSockets = memo(function StaticUniversalSockets({
             >
               SKT {socketIdx + 1}
             </text>
-
-            {/* 16 Vertical Pin Contacts (1..8 left top->bottom, 9..16 right bottom->top) */}
-            {pinNums.map((pin) => {
-              const p = getSocketPinPosition(socketIdx, pin);
-              if (!p) return null;
-              const isLeft = pin <= 8;
-              return (
-                <g key={pin}>
-                  <rect
-                    x={p.x - 5}
-                    y={p.y - 5}
-                    width={10}
-                    height={10}
-                    rx={2.2}
-                    fill="#fbbf24"
-                    stroke="#78350f"
-                    strokeWidth={0.9}
-                  />
-                  <circle cx={p.x} cy={p.y} r={2.2} fill="#0f172a" />
-                  <text
-                    x={isLeft ? p.x - 12 : p.x + 12}
-                    y={p.y + 3}
-                    textAnchor="middle"
-                    fontSize={8}
-                    fontWeight={600}
-                    className="fill-slate-500 dark:fill-slate-400 select-none font-mono"
-                  >
-                    {pin}
-                  </text>
-                </g>
-              );
-            })}
           </g>
         );
       })}
@@ -122,12 +90,17 @@ export const UniversalSocketsSvg: React.FC<UniversalSocketsSvgProps> = ({ socket
   const placingIcType = useUIStore((s) => s.placingIcType);
   const ics = useCircuitStore((s) => s.circuit.ics);
   const socketCount = socketRows * UNIVERSAL_SOCKET_COLS;
+  const pinNums = Array.from({ length: UNIVERSAL_SOCKET_PIN_COUNT }, (_, i) => i + 1);
 
-  const occupied = new Set(
-    ics
-      .filter((ic) => ic.placement.kind === 'socket')
-      .map((ic) => (ic.placement as { kind: 'socket'; socketIndex: number }).socketIndex),
-  );
+  const occupiedMap = new Map<number, { pkg: 'DIP14' | 'DIP16' }>();
+  for (const ic of ics) {
+    if (ic.placement.kind === 'socket') {
+      const def = getICDefinition(ic.icType);
+      occupiedMap.set(ic.placement.socketIndex, {
+        pkg: def?.package ?? 'DIP14',
+      });
+    }
+  }
 
   const hoverSock = hoveredTerminalId ? parseUniversalSocketTerminalId(hoveredTerminalId) : null;
   const hoverPinPos = hoverSock
@@ -135,12 +108,58 @@ export const UniversalSocketsSvg: React.FC<UniversalSocketsSvgProps> = ({ socket
     : null;
 
   return (
-    <g>
-      <StaticUniversalSockets socketRows={socketRows} />
+    <g aria-label="Universal IC Sockets">
+      <StaticSocketShells socketRows={socketRows} />
+
+      {/* Socket Pin Contacts: show 1..16 numbers only on empty sockets;
+          when occupied by a DIP14 IC, dim unused bottom pads 8 & 9 and let ICChipSvg render 1..14 */}
+      {Array.from({ length: socketCount }, (_, socketIdx) => {
+        const occupant = occupiedMap.get(socketIdx);
+        const isDip14Seated = occupant?.pkg === 'DIP14';
+
+        return (
+          <g key={`pins-${socketIdx}`}>
+            {pinNums.map((pin) => {
+              const p = getSocketPinPosition(socketIdx, pin);
+              if (!p) return null;
+              const isUnusedDip14Slot = isDip14Seated && (pin === 8 || pin === 9);
+              const isLeft = pin <= 8;
+
+              return (
+                <g key={pin} opacity={isUnusedDip14Slot ? 0.22 : 1}>
+                  <rect
+                    x={p.x - 5}
+                    y={p.y - 5}
+                    width={10}
+                    height={10}
+                    rx={2.2}
+                    fill={isUnusedDip14Slot ? '#cbd5e1' : '#fbbf24'}
+                    stroke={isUnusedDip14Slot ? '#94a3b8' : '#78350f'}
+                    strokeWidth={0.9}
+                  />
+                  <circle cx={p.x} cy={p.y} r={2.2} fill="#0f172a" />
+                  {!occupant && (
+                    <text
+                      x={isLeft ? p.x - 12 : p.x + 12}
+                      y={p.y + 3}
+                      textAnchor="middle"
+                      fontSize={8}
+                      fontWeight={600}
+                      className="fill-slate-500 dark:fill-slate-400 select-none font-mono"
+                    >
+                      {pin}
+                    </text>
+                  )}
+                </g>
+              );
+            })}
+          </g>
+        );
+      })}
 
       {placingIcType &&
         Array.from({ length: socketCount }, (_, i) => {
-          if (occupied.has(i)) return null;
+          if (occupiedMap.has(i)) return null;
           const c = getSocketCenter(i);
           return (
             <rect

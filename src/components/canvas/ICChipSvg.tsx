@@ -108,13 +108,47 @@ export const ICChipSvg: React.FC<ICChipSvgProps> = memo(function ICChipSvg({
 
   return (
     <g role="button" tabIndex={0} aria-label={`${ic.label ?? def.id} (${def.id})`}>
-      {/* Pins extending into universal socket pads */}
+      {/* Pins extending into universal socket pads with exact IC pin numbers (1..14 or 1..16) */}
       {def.pins.map((pin) => {
         const pos = getICPinPosition(ic, def.package, pin.number);
         if (!pos) return null;
         const level = pinLevels[`${ic.id}:${pin.number}`] ?? 'Z';
+        const halfPins = def.pins.length / 2;
+        const isLeftPin =
+          ic.rotation === 0
+            ? pin.number <= halfPins
+            : ic.rotation === 180
+              ? pin.number > halfPins
+              : false;
+        const isRightPin =
+          ic.rotation === 0
+            ? pin.number > halfPins
+            : ic.rotation === 180
+              ? pin.number <= halfPins
+              : false;
+        const isTopPin =
+          ic.rotation === 90
+            ? pin.number > halfPins
+            : ic.rotation === 270
+              ? pin.number <= halfPins
+              : false;
+        const isBottomPin =
+          ic.rotation === 90
+            ? pin.number <= halfPins
+            : ic.rotation === 270
+              ? pin.number > halfPins
+              : false;
+
+        const pinLabelColor =
+          pin.type === 'power'
+            ? 'fill-red-600 dark:fill-red-400'
+            : pin.type === 'gnd'
+              ? 'fill-blue-600 dark:fill-blue-400'
+              : 'fill-slate-700 dark:fill-slate-300';
+
         return (
           <g key={pin.number} className="cursor-crosshair">
+            <title>{`Pin ${pin.number}: ${pin.name} (${pin.type})`}</title>
             <line
               x1={pos.x}
               y1={pos.y}
@@ -129,9 +163,21 @@ export const ICChipSvg: React.FC<ICChipSvgProps> = memo(function ICChipSvg({
               cy={pos.y}
               r={4.8}
               fill={levelColor(level)}
-              stroke="#0f172a"
-              strokeWidth={1.1}
+              stroke={pin.type === 'power' ? '#dc2626' : pin.type === 'gnd' ? '#2563eb' : '#0f172a'}
+              strokeWidth={pin.type === 'power' || pin.type === 'gnd' ? 1.6 : 1.1}
             />
+            {(isLeftPin || isRightPin || isTopPin || isBottomPin) && (
+              <text
+                x={isLeftPin ? pos.x - 13 : isRightPin ? pos.x + 13 : pos.x}
+                y={isTopPin ? pos.y - 10 : isBottomPin ? pos.y + 14 : pos.y + 3}
+                textAnchor="middle"
+                fontSize={8.5}
+                fontWeight={700}
+                className={`${pinLabelColor} select-none font-mono pointer-events-none`}
+              >
+                {pin.number}
+              </text>
+            )}
           </g>
         );
       })}
@@ -176,7 +222,7 @@ export const ICChipSvg: React.FC<ICChipSvgProps> = memo(function ICChipSvg({
         {def.id}
       </text>
 
-      {/* Instance designator badge */}
+      {/* Instance designator + pin count badge */}
       <text
         x={center.x}
         y={center.y - rectH / 2 - 7}
@@ -185,7 +231,7 @@ export const ICChipSvg: React.FC<ICChipSvgProps> = memo(function ICChipSvg({
         fontWeight={700}
         className="fill-slate-700 dark:fill-slate-300 select-none font-mono pointer-events-none"
       >
-        {ic.label ?? ic.id}
+        {ic.label ?? ic.id} ({def.pins.length}P)
       </text>
 
       {/* NO POWER warning badge */}

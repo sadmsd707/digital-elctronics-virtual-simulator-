@@ -6,11 +6,33 @@ import type { LogicLevel, PinLevelMap } from '../../ics/schema';
 import { createDefaultCircuit } from '../../store/circuitStore';
 
 describe('All 13 Basic ICs (Datasheet Pinouts & Truth Tables)', () => {
-  it('registers all 13 Basic and 18 Advanced ICs (31 total)', () => {
+  it('registers all 13 Basic and 18 Advanced ICs (31 total) with exact package pin counts', () => {
     const basic = IC_LIST.filter((ic) => !ic.premium);
     const advanced = IC_LIST.filter((ic) => ic.premium);
     expect(basic).toHaveLength(13);
     expect(advanced).toHaveLength(18);
+
+    for (const ic of IC_LIST) {
+      const expectedCount = ic.package === 'DIP14' ? 14 : 16;
+      expect(ic.pins).toHaveLength(expectedCount);
+      expect(ic.pins.map((p) => p.number)).toEqual(
+        Array.from({ length: expectedCount }, (_, idx) => idx + 1),
+      );
+      expect(ic.pins[ic.vccPin - 1]?.type).toBe('power');
+      expect(ic.pins[ic.gndPin - 1]?.type).toBe('gnd');
+    }
+
+    const ic7490 = getICDefinition('74LS90')!;
+    expect(ic7490.package).toBe('DIP14');
+    expect(ic7490.pins).toHaveLength(14);
+    expect(ic7490.vccPin).toBe(5);
+    expect(ic7490.gndPin).toBe(10);
+
+    const ic7493 = getICDefinition('74LS93')!;
+    expect(ic7493.package).toBe('DIP14');
+    expect(ic7493.pins).toHaveLength(14);
+    expect(ic7493.vccPin).toBe(5);
+    expect(ic7493.gndPin).toBe(10);
   });
 
   it('verifies 74LS02 Quad 2-in NOR (non-standard outputs 1,4,10,13)', () => {

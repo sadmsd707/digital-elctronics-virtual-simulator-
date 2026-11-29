@@ -497,7 +497,21 @@ export function hitTestTerminal(
     if (Math.abs(x - c.x) > SOCKET_WIDTH / 2 + 12 || Math.abs(y - c.y) > SOCKET_HEIGHT / 2 + 12) {
       continue;
     }
+    const seatedIc = circuit.ics.find(
+      (item) => item.placement.kind === 'socket' && item.placement.socketIndex === socketIdx,
+    );
+    const seatedPkg = seatedIc ? icLookup(seatedIc.icType)?.package : undefined;
+
     for (let pin = 1; pin <= UNIVERSAL_SOCKET_PIN_COUNT; pin++) {
+      // Unused bottom slots (8, 9) when a 14-pin IC is seated in a 16-pin universal socket
+      if (
+        seatedIc &&
+        seatedPkg === 'DIP14' &&
+        (seatedIc.rotation === 0 || seatedIc.rotation === 180) &&
+        (pin === 8 || pin === 9)
+      ) {
+        continue;
+      }
       const pos = getSocketPinPosition(socketIdx, pin);
       if (!pos) continue;
       if ((x - pos.x) ** 2 + (y - pos.y) ** 2 <= r2) {
